@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Reviews - Resto 2.0{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-5">
+        <h1>Customer Reviews</h1>
+        <p class="lead">See what our customers are saying about their dining experience</p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReviewModal">
+            <i class="fas fa-plus"></i> Write a Review
+        </button>
+    </div>
+    
+    {% if reviews %}
+        <div class="row">
+            {% for review in reviews %}
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="card-title mb-1">{{ review.customer.name }}</h6>
+                                <small class="text-muted">{{ review.date_posted.strftime('%B %d, %Y') }}</small>
+                            </div>
+                            <div class="text-warning">
+                                {% for i in range(review.rating) %}
+                                <i class="fas fa-star"></i>
+                                {% endfor %}
+                                {% for i in range(5 - review.rating) %}
+                                <i class="far fa-star"></i>
+                                {% endfor %}
+                                <span class="ms-1 text-muted">({{ review.rating }}/5)</span>
+                            </div>
+                        </div>
+                        {% if review.comment %}
+                        <p class="card-text">"{{ review.comment }}"</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Pagination could be added here for large number of reviews -->
+        
+    {% else %}
+        <div class="text-center">
+            <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+            <h4>No reviews yet</h4>
+            <p class="lead text-muted">Be the first to leave a review about your experience!</p>
+            <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#addReviewModal">
+                <i class="fas fa-star"></i> Write the First Review
+            </button>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Add Review Modal -->
+<div class="modal fade" id="addReviewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Write a Review</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="reviewForm">
+                    <div class="mb-3">
+                        <label for="reviewerName" class="form-label">Your Name</label>
+                        <input type="text" class="form-control" id="reviewerName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reviewerEmail" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="reviewerEmail" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reviewerPhone" class="form-label">Phone (Optional)</label>
+                        <input type="tel" class="form-control" id="reviewerPhone">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Rating</label>
+                        <div class="rating-stars text-center">
+                            <i class="fas fa-star star" data-rating="1"></i>
+                            <i class="fas fa-star star" data-rating="2"></i>
+                            <i class="fas fa-star star" data-rating="3"></i>
+                            <i class="fas fa-star star" data-rating="4"></i>
+                            <i class="fas fa-star star" data-rating="5"></i>
+                        </div>
+                        <input type="hidden" id="rating" required>
+                        <small class="text-muted d-block text-center mt-1">Click on stars to rate your experience</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reviewComment" class="form-label">Your Review</label>
+                        <textarea class="form-control" id="reviewComment" rows="4" 
+                                placeholder="Tell us about your experience with the food, service, and ambiance..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitReview()">
+                    <i class="fas fa-paper-plane"></i> Submit Review
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.rating-stars .star {
+    font-size: 2rem;
+    color: #ddd;
+    cursor: pointer;
+    transition: color 0.2s;
+    margin: 0 2px;
+}
+
+.rating-stars .star:hover,
+.rating-stars .star.selected {
+    color: #ffc107;
+}
+
+.card {
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.review-card {
+    border-left: 4px solid #ffc107;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedRating = 0;
+
+document.addEventListener('DOMContentLoaded', function() {
+    setupRatingStars();
+});
+
+function setupRatingStars() {
+    const stars = document.querySelectorAll('.rating-stars .star');
+    
+    stars.forEach((star, index) => {
+        star.addEventListener('click', function() {
+            selectedRating = index + 1;
+            document.getElementById('rating').value = selectedRating;
+            
+            stars.forEach((s, i) => {
+                if (i < selectedRating) {
+                    s.classList.add('selected');
+                } else {
+                    s.classList.remove('selected');
+                }
+            });
+        });
+        
+        star.addEventListener('mouseenter', function() {
+            stars.forEach((s, i) => {
+                if (i <= index) {
+                    s.style.color = '#ffc107';
+                } else {
+                    s.style.color = '#ddd';
+                }
+            });
+        });
+    });
+    
+    document.querySelector('.rating-stars').addEventListener('mouseleave', function() {
+        stars.forEach((s, i) => {
+            if (i < selectedRating) {
+                s.style.color = '#ffc107';
+            } else {
+                s.style.color = '#ddd';
+            }
+        });
+    });
+}
+
+function submitReview() {
+    const form = document.getElementById('reviewForm');
+    
+    if (!form.checkValidity() || selectedRating === 0) {
+        if (selectedRating === 0) {
+            alert('Please select a rating');
+        } else {
+            form.reportValidity();
+        }
+        return;
+    }
+    
+    const reviewData = {
+        name: document.getElementById('reviewerName').value,
+        email: document.getElementById('reviewerEmail').value,
+        phone: document.getElementById('reviewerPhone').value,
+        rating: selectedRating,
+        comment: document.getElementById('reviewComment').value
+    };
+    
+    // Show loading state
+    const submitBtn = document.querySelector('#addReviewModal .btn-primary');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+    submitBtn.disabled = true;
+    
+    fetch('/add-review', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(reviewData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Thank you for your review! It will be displayed shortly.');
+            bootstrap.Modal.getInstance(document.getElementById('addReviewModal')).hide();
+            // Reload page to show new review
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            alert('Error submitting review: ' + (data.message || 'Please try again.'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error submitting review. Please try again.');
+    })
+    .finally(() => {
+        // Reset button state
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    });
+}
+
+// Reset form when modal is hidden
+document.getElementById('addReviewModal').addEventListener('hidden.bs.modal', function() {
+    document.getElementById('reviewForm').reset();
+    selectedRating = 0;
+    document.getElementById('rating').value = '';
+    
+    // Reset stars
+    document.querySelectorAll('.rating-stars .star').forEach(star => {
+        star.classList.remove('selected');
+        star.style.color = '#ddd';
+    });
+});
+</script>
+{% endblock %}

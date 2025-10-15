@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+
+{% block title %}Order - Resto 2.0{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="text-center mb-5">Place Your Order</h1>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Order Summary</h5>
+                </div>
+                <div class="card-body" id="order-summary">
+                    <!-- Order items will be loaded here from cart -->
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Order Details</h5>
+                </div>
+                <div class="card-body">
+                    <div id="order-total-section">
+                        <div class="d-flex justify-content-between">
+                            <strong>Total: ₹<span id="order-total">0</span></strong>
+                        </div>
+                    </div>
+                    <hr>
+                    <button class="btn btn-primary w-100" onclick="showCheckoutForm()" id="proceed-btn" disabled>
+                        Proceed to Checkout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal fade" id="checkoutModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Customer Information</h5>
+            </div>
+            <div class="modal-body">
+                <form id="checkout-form">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="customerName" class="form-label">Name *</label>
+                                <input type="text" class="form-control" id="customerName" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="customerEmail" class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="customerEmail" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="customerPhone" class="form-label">Phone *</label>
+                                <input type="tel" class="form-control" id="customerPhone" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="orderType" class="form-label">Order Type *</label>
+                                <select class="form-select" id="orderType" required>
+                                    <option value="">Select order type</option>
+                                    <option value="dine-in">Dine In</option>
+                                    <option value="takeaway">Takeaway</option>
+                                    <option value="delivery">Delivery</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3" id="tableNumberDiv" style="display: none;">
+                        <label for="tableNumber" class="form-label">Table Number</label>
+                        <input type="text" class="form-control" id="tableNumber" readonly>
+                        <small class="text-muted">Table number detected from QR code</small>
+                    </div>
+                    
+                    <div class="mb-3" id="deliveryAddressDiv" style="display: none;">
+                        <label for="deliveryAddress" class="form-label">Delivery Address *</label>
+                        <textarea class="form-control" id="deliveryAddress" rows="3" placeholder="Enter complete delivery address"></textarea>
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="getCurrentLocation()">
+                                <i class="fas fa-map-marker-alt"></i> Use Current Location
+                            </button>
+                            <span id="locationStatus" class="ms-2"></span>
+                        </div>
+                        <div id="distanceInfo" class="mt-2" style="display: none;">
+                            <small class="text-info">Distance from restaurant: <span id="deliveryDistance"></span></small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="paymentMethod" class="form-label">Payment Method *</label>
+                        <select class="form-select" id="paymentMethod" required>
+                            <option value="">Select payment method</option>
+                            <option value="cash">Cash on Delivery/Pickup</option>
+                            <option value="card">Credit/Debit Card</option>
+                            <option value="upi">UPI</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Payment Details Section -->
+                    <div id="paymentDetails" style="display: none;">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Payment Details</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="cardPayment" style="display: none;">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Card Number</label>
+                                                <input type="text" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label class="form-label">Expiry</label>
+                                                <input type="text" class="form-control" placeholder="MM/YY" maxlength="5">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="mb-3">
+                                                <label class="form-label">CVV</label>
+                                                <input type="text" class="form-control" placeholder="123" maxlength="3">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="upiPayment" style="display: none;">
+                                    <div class="text-center">
+                                        <div id="upiQR" class="mb-3"></div>
+                                        <p>Scan QR code or use UPI ID: <strong>resto2.0@upi</strong></p>
+                                        <div class="mb-3">
+                                            <label class="form-label">Transaction ID</label>
+                                            <input type="text" class="form-control" id="upiTransactionId" placeholder="Enter transaction ID after payment">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="goBackToMenu()">Back to Menu</button>
+                <button type="button" class="btn btn-primary" onclick="placeOrder()">
+                    <span id="orderButtonText">Place Order</span>
+                    <span id="orderSpinner" class="spinner-border spinner-border-sm ms-2" style="display: none;"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Order Success Modal -->
+<div class="modal fade" id="orderSuccessModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-check-circle"></i> Order Placed Successfully!</h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-3">
+                    <h4>Order #<span id="successOrderId"></span></h4>
+                    <p class="text-muted">Your order has been received and is being processed.</p>
+                </div>
+                <div class="row">
+                    <div class="col-4">
+                        <button class="btn btn-success w-100" onclick="trackCurrentOrder()">
+                            <i class="fas fa-eye"></i> Track Order
+                        </button>
+                    </div>
+                    <div class="col-4">
+                        <button class="btn btn-info w-100" onclick="viewMyOrders()">
+                            <i class="fas fa-receipt"></i> My Orders
+                        </button>
+                    </div>
+                    <div class="col-4">
+                        <button class="btn btn-outline-primary w-100" onclick="goHome()">
+                            <i class="fas fa-home"></i> Go Home
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let cart = [];
+let restaurantLocation = { lat: 19.0760, lng: 72.8777 }; // Mumbai coordinates
+let maxDeliveryDistance = 10; // km
+let currentOrderId = null;
+
+// Load cart and initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    loadCartFromStorage();
+    detectTableNumber();
+    setupEventListeners();
+});
+
+function loadCartFromStorage() {
+    const savedCart = localStorage.getItem('restaurantCart');
+    if (savedCart) {
+        cart = JSON.parse(savedCart);
+        displayOrderSummary();
+    } else {
+        // Redirect to menu if no cart
+        showNoCartMessage();
+    }
+}
+
+function showNoCartMessage() {
+    document.getElementById('order-summary').innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+            <h5>Your cart is empty</h5>
+            <p class="text-muted">Add items to your cart from the menu to place an order.</p>
+            <a href="/menu" class="btn btn-primary">Browse Menu</a>
+        </div>
+    `;
+}
+
+function detectTableNumber() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const tableNumber = urlParams.get('table');
+    
+    if (tableNumber) {
+        document.getElementById('tableNumber').value = tableNumber;
+        // Auto-select dine-in if table number is present
+        document.getElementById('orderType').value = 'dine-in';
+        toggleOrderTypeFields();
+    }
+}
+
+function displayOrderSummary() {
+    const container = document.getElementById('order-summary');
+    const totalElement = document.getElementById('order-total');
+    const proceedBtn = document.getElementById('proceed-btn');
+    
+    if (cart.length === 0) {
+        showNoCartMessage();
+        return;
+    }
+    
+    let total = 0;
+    let itemsHtml = '';
+    
+    cart.forEach((item, index) => {
+        total += item.totalPrice;
+        
+        itemsHtml += `
+            <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
+                <div class="flex-grow-1">
+                    <h6 class="mb-1">${item.name}</h6>
+                    <small class="text-muted">₹${item.price} x ${item.quantity}</small>
+                    ${item.customizations ? `
+                        <br><small class="text-info">
+                            <strong>Customizations:</strong> ${item.customizations.spiceLevel} spice
+                            ${item.customizations.addOns.length > 0 ? ', ' + item.customizations.addOns.join(', ') : ''}
+                            ${item.customizations.specialInstructions ? '<br><em>"' + item.customizations.specialInstructions + '"</em>' : ''}
+                        </small>
+                    ` : ''}
+                    <br><strong class="text-primary">₹${item.totalPrice}</strong>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${index})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = itemsHtml;
+    totalElement.textContent = total;
+    proceedBtn.disabled = false;
+}
+
+function removeFromCart(index) {
+    cart.splice(index, 1);
+    localStorage.setItem('restaurantCart', JSON.stringify(cart));
+    displayOrderSummary();
+}
+
+function setupEventListeners() {
+    // Order type change
+    document.getElementById('orderType').addEventListener('change', toggleOrderTypeFields);
+    
+    // Payment method change
+    document.getElementById('paymentMethod').addEventListener('change', togglePaymentFields);
+}
+
+function toggleOrderTypeFields() {
+    const orderType = document.getElementById('orderType').value;
+    const tableDiv = document.getElementById('tableNumberDiv');
+    const addressDiv = document.getElementById('deliveryAddressDiv');
+    
+    if (orderType === 'dine-in') {
+        tableDiv.style.display = 'block';
+        addressDiv.style.display = 'none';
+        document.getElementById('deliveryAddress').removeAttribute('required');
+    } else if (orderType === 'delivery') {
+        tableDiv.style.display = 'none';
+        addressDiv.style.display = 'block';
+        document.getElementById('deliveryAddress').setAttribute('required', 'required');
+    } else {
+        tableDiv.style.display = 'none';
+        addressDiv.style.display = 'none';
+        document.getElementById('deliveryAddress').removeAttribute('required');
+    }
+}
+
+function togglePaymentFields() {
+    const paymentMethod = document.getElementById('paymentMethod').value;
+    const paymentDetails = document.getElementById('paymentDetails');
+    const cardPayment = document.getElementById('cardPayment');
+    const upiPayment = document.getElementById('upiPayment');
+    
+    if (paymentMethod === 'card') {
+        paymentDetails.style.display = 'block';
+        cardPayment.style.display = 'block';
+        upiPayment.style.display = 'none';
+    } else if (paymentMethod === 'upi') {
+        paymentDetails.style.display = 'block';
+        cardPayment.style.display = 'none';
+        upiPayment.style.display = 'block';
+        generateUPIQR();
+    } else {
+        paymentDetails.style.display = 'none';
+    }
+}
+
+function generateUPIQR() {
+    const total = document.getElementById('order-total').textContent;
+    const upiString = `upi://pay?pa=resto2.0@upi&pn=Resto%202.0&am=${total}&cu=INR`;
+    
+    const qrContainer = document.getElementById('upiQR');
+    qrContainer.innerHTML = '';
+    
+    // You would need to include QR code library for this
+    if (typeof QRCode !== 'undefined') {
+        QRCode.toCanvas(upiString, { width: 200 }, function (err, canvas) {
+            if (!err) {
+                qrContainer.appendChild(canvas);
+            }
+        });
+    } else {
+        qrContainer.innerHTML = '<p class="text-muted">QR Code will appear here</p>';
+    }
+}
+
+function getCurrentLocation() {
+    const statusElement = document.getElementById('locationStatus');
+    statusElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Getting location...';
+    
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                
+                // Calculate distance
+                const distance = calculateDistance(lat, lng, restaurantLocation.lat, restaurantLocation.lng);
+                
+                // Reverse geocode to get address
+                reverseGeocode(lat, lng);
+                
+                // Show distance info
+                const distanceInfo = document.getElementById('distanceInfo');
+                const distanceSpan = document.getElementById('deliveryDistance');
+                distanceSpan.textContent = distance.toFixed(1) + ' km';
+                distanceInfo.style.display = 'block';
+                
+                if (distance > maxDeliveryDistance) {
+                    statusElement.innerHTML = '<small class="text-danger">Location is outside delivery area</small>';
+                } else {
+                    statusElement.innerHTML = '<small class="text-success">Location detected</small>';
+                }
+            },
+            function(error) {
+                statusElement.innerHTML = '<small class="text-danger">Unable to get location</small>';
+                console.error('Geolocation error:', error);
+            }
+        );
+    } else {
+        statusElement.innerHTML = '<small class="text-danger">Geolocation not supported</small>';
+    }
+}
+
+function calculateDistance(lat1, lng1, lat2, lng2) {
+    const R = 6371; // Radius of the Earth in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLng/2) * Math.sin(dLng/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+}
+
+function reverseGeocode(lat, lng) {
+    // In a real app, you would use Google Maps or another geocoding service
+    // For demo purposes, we'll just set a placeholder
+    document.getElementById('deliveryAddress').value = `Address near ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+}
+
+function showCheckoutForm() {
+    const modal = new bootstrap.Modal(document.getElementById('checkoutModal'));
+    modal.show();
+}
+
+function goBackToMenu() {
+    window.location.href = '/menu';
+}
+
+function placeOrder() {
+    const form = document.getElementById('checkout-form');
+    
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    // Show loading state
+    const button = document.querySelector('#checkoutModal .btn-primary');
+    const buttonText = document.getElementById('orderButtonText');
+    const spinner = document.getElementById('orderSpinner');
+    
+    buttonText.textContent = 'Processing...';
+    spinner.style.display = 'inline-block';
+    button.disabled = true;
+    
+    const orderData = {
+        customerName: document.getElementById('customerName').value,
+        customerEmail: document.getElementById('customerEmail').value,
+        customerPhone: document.getElementById('customerPhone').value,
+        orderType: document.getElementById('orderType').value,
+        tableNumber: document.getElementById('tableNumber').value,
+        deliveryAddress: document.getElementById('deliveryAddress').value,
+        paymentMethod: document.getElementById('paymentMethod').value,
+        items: cart.map(item => ({
+            id: item.id,
+            name: item.name,
+            quantity: item.quantity,
+            price: item.price,
+            customizations: item.customizations
+        })),
+        totalAmount: parseFloat(document.getElementById('order-total').textContent),
+        transactionId: document.getElementById('upiTransactionId')?.value
+    };
+    
+    fetch('/api/place_order', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(orderData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            currentOrderId = data.order_id;
+            
+            // Store customer info for My Orders
+            const customerInfo = {
+                name: orderData.customerName,
+                email: orderData.customerEmail,
+                phone: orderData.customerPhone
+            };
+            localStorage.setItem('lastCustomerInfo', JSON.stringify(customerInfo));
+            
+            // Clear cart
+            localStorage.removeItem('restaurantCart');
+            
+            // Hide checkout modal
+            bootstrap.Modal.getInstance(document.getElementById('checkoutModal')).hide();
+            
+            // Show success modal
+            document.getElementById('successOrderId').textContent = currentOrderId;
+            const successModal = new bootstrap.Modal(document.getElementById('orderSuccessModal'));
+            successModal.show();
+        } else {
+            throw new Error(data.message || 'Error placing order');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error placing order: ' + error.message);
+    })
+    .finally(() => {
+        // Reset button state
+        buttonText.textContent = 'Place Order';
+        spinner.style.display = 'none';
+        button.disabled = false;
+    });
+}
+
+function trackCurrentOrder() {
+    if (currentOrderId) {
+        window.location.href = `/order-status/${currentOrderId}`;
+    }
+}
+
+function viewMyOrders() {
+    // Get customer info from the form
+    const customerEmail = document.getElementById('customerEmail').value;
+    const customerPhone = document.getElementById('customerPhone').value;
+    
+    // Redirect to My Orders with customer info
+    const params = new URLSearchParams();
+    if (customerEmail) params.append('email', customerEmail);
+    if (customerPhone) params.append('phone', customerPhone);
+    if (currentOrderId) params.append('track', currentOrderId);
+    
+    window.location.href = `/my_orders?${params.toString()}`;
+}
+
+function trackOrder() {
+    if (currentOrderId) {
+        window.location.href = `/order-status/${currentOrderId}`;
+    }
+}
+
+function goHome() {
+    window.location.href = '/';
+}
+</script>
+{% endblock %}

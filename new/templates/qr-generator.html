@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}QR Code Generator - Resto 2.0{% endblock %}
+
+{% block extra_css %}
+<style>
+    .qr-generator-container {
+        background: linear-gradient(135deg, #4A3A2A 0%, #8B6940 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .qr-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        padding: 2rem;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    .qr-card h2 {
+        color: #4A3A2A;
+        font-weight: bold;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+    
+    .form-control {
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus {
+        border-color: #8B6940;
+        box-shadow: 0 0 0 0.2rem rgba(139, 105, 64, 0.25);
+    }
+    
+    .btn-generate {
+        background: linear-gradient(45deg, #4A3A2A, #8B6940);
+        border: none;
+        border-radius: 10px;
+        padding: 12px 30px;
+        font-weight: bold;
+        transition: all 0.3s ease;
+        color: white;
+    }
+    
+    .btn-generate:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(74, 58, 42, 0.4);
+        color: white;
+    }
+    
+    .qr-display {
+        margin-top: 2rem;
+        text-align: center;
+        padding: 2rem;
+        background: rgba(255, 255, 255, 0.7);
+        border-radius: 15px;
+        border: 2px dashed #8B6940;
+    }
+    
+    .qr-image {
+        max-width: 300px;
+        height: auto;
+        border: 3px solid #4A3A2A;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+    
+    .download-section {
+        margin-top: 1.5rem;
+    }
+    
+    .btn-download {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        border: none;
+        border-radius: 8px;
+        padding: 10px 25px;
+        color: white;
+        margin: 0.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-download:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(40, 167, 69, 0.3);
+        color: white;
+    }
+    
+    .table-info {
+        background: rgba(139, 105, 64, 0.1);
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="qr-generator-container">
+    <div class="container">
+        <div class="qr-card">
+            <h2>
+                <i class="fas fa-qrcode me-2"></i>
+                QR Code Generator
+            </h2>
+            
+            <div class="mb-4">
+                <label for="tableNumber" class="form-label fw-bold">
+                    <i class="fas fa-hashtag me-2"></i>Table Number
+                </label>
+                <input 
+                    type="number" 
+                    class="form-control" 
+                    id="tableNumber" 
+                    placeholder="Enter table number (1-100)" 
+                    min="1" 
+                    max="100"
+                >
+            </div>
+            
+            <div class="mb-4">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-link me-2"></i>Menu Link Type
+                </label>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="menuType" id="pdfMenu" value="pdf" checked>
+                    <label class="form-check-label" for="pdfMenu">
+                        <i class="fas fa-file-pdf me-2"></i>Use PDF Menu (Generated from Database)
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="menuType" id="customMenu" value="custom">
+                    <label class="form-check-label" for="customMenu">
+                        <i class="fas fa-external-link-alt me-2"></i>Use Custom Link (Google Drive, etc.)
+                    </label>
+                </div>
+            </div>
+            
+            <div class="mb-4" id="customUrlDiv" style="display: none;">
+                <label for="menuUrl" class="form-label fw-bold">
+                    <i class="fas fa-link me-2"></i>Custom Menu Link
+                </label>
+                <input 
+                    type="url" 
+                    class="form-control" 
+                    id="menuUrl" 
+                    placeholder="https://drive.google.com/file/d/YOUR_FILE_ID/view?usp=sharing"
+                    value=""
+                >
+                <small class="form-text text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Upload your menu card to Google Drive, make it public, and paste the sharing link here
+                </small>
+            </div>
+            
+            <div class="text-center">
+                <button class="btn btn-generate btn-lg" onclick="generateQR()">
+                    <i class="fas fa-magic me-2"></i>Generate QR Code
+                </button>
+            </div>
+            
+            <div id="qrDisplay" class="qr-display" style="display: none;">
+                <div id="qrContent">
+                    <!-- QR code will be displayed here -->
+                </div>
+                
+                <div id="tableInfo" class="table-info">
+                    <h5 class="mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        QR Code for Table <span id="displayTableNumber"></span>
+                    </h5>
+                    <p class="mb-2 text-muted" id="menuTypeInfo">
+                        <i class="fas fa-file-pdf me-2"></i>
+                        Links to PDF menu generated from your database
+                    </p>
+                    <p class="mb-0 text-muted">
+                        Customers can scan this code to view your menu
+                    </p>
+                </div>
+                
+                <div class="download-section">
+                    <button class="btn btn-download" onclick="downloadQR()">
+                        <i class="fas fa-download me-2"></i>Download
+                    </button>
+                    <button class="btn btn-download" onclick="printQR()">
+                        <i class="fas fa-print me-2"></i>Print
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Show/hide custom URL input based on menu type selection
+document.addEventListener('DOMContentLoaded', function() {
+    const radioButtons = document.querySelectorAll('input[name="menuType"]');
+    const customUrlDiv = document.getElementById('customUrlDiv');
+    
+    radioButtons.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.value === 'custom') {
+                customUrlDiv.style.display = 'block';
+            } else {
+                customUrlDiv.style.display = 'none';
+            }
+        });
+    });
+});
+
+// Simple, clean JavaScript for QR generation
+function generateQR() {
+    const tableNumber = document.getElementById('tableNumber').value;
+    const menuType = document.querySelector('input[name="menuType"]:checked').value;
+    const customUrl = document.getElementById('menuUrl').value;
+    
+    if (!tableNumber || tableNumber < 1 || tableNumber > 100) {
+        alert('Please enter a valid table number (1-100)');
+        return;
+    }
+    
+    let menuUrl;
+    if (menuType === 'pdf') {
+        // Use the PDF menu
+        menuUrl = window.location.origin + '/menu.pdf';
+    } else {
+        // Use custom URL
+        if (!customUrl || !isValidUrl(customUrl)) {
+            alert('Please enter a valid custom menu URL');
+            return;
+        }
+        menuUrl = customUrl;
+    }
+    
+    // Show loading
+    const qrDisplay = document.getElementById('qrDisplay');
+    const qrContent = document.getElementById('qrContent');
+    const displayTableNumber = document.getElementById('displayTableNumber');
+    
+    qrDisplay.style.display = 'block';
+    qrContent.innerHTML = '<i class="fas fa-spinner fa-spin fa-3x text-primary"></i><br><p class="mt-3">Generating QR Code...</p>';
+    
+    // Generate QR code with custom URL
+    generateCustomQR(menuUrl, tableNumber, qrContent, displayTableNumber);
+}
+
+function generateCustomQR(url, tableNumber, qrContent, displayTableNumber) {
+    fetch('/generate-qr-custom', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            url: url,
+            table_number: tableNumber
+        })
+    })
+    .then(response => {
+        if (response.ok) {
+            return response.blob();
+        }
+        throw new Error('Failed to generate QR code');
+    })
+    .then(blob => {
+        const img = document.createElement('img');
+        img.className = 'qr-image';
+        img.alt = `QR Code for Table ${tableNumber}`;
+        img.src = URL.createObjectURL(blob);
+        
+        qrContent.innerHTML = '';
+        qrContent.appendChild(img);
+        displayTableNumber.textContent = tableNumber;
+        
+        // Update menu type info
+        const menuType = document.querySelector('input[name="menuType"]:checked').value;
+        const menuTypeInfo = document.getElementById('menuTypeInfo');
+        if (menuType === 'pdf') {
+            menuTypeInfo.innerHTML = '<i class="fas fa-file-pdf me-2"></i>Links to PDF menu generated from your database';
+        } else {
+            menuTypeInfo.innerHTML = '<i class="fas fa-external-link-alt me-2"></i>Links to your custom menu link';
+        }
+        
+        // Store the blob for download
+        window.currentQRBlob = blob;
+        window.currentTableNumber = tableNumber;
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        qrContent.innerHTML = '<i class="fas fa-exclamation-triangle fa-3x text-danger"></i><br><p class="mt-3 text-danger">Error generating QR code. Please try again.</p>';
+    });
+}
+
+function isValidUrl(string) {
+    try {
+        new URL(string);
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
+function downloadQR() {
+    const tableNumber = document.getElementById('tableNumber').value;
+    if (!tableNumber || !window.currentQRBlob) {
+        alert('Please generate a QR code first');
+        return;
+    }
+    
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(window.currentQRBlob);
+    link.download = `table-${tableNumber}-menu-qr-code.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+}
+
+function printQR() {
+    const tableNumber = document.getElementById('tableNumber').value;
+    const menuUrl = document.getElementById('menuUrl').value;
+    if (!tableNumber || !window.currentQRBlob) {
+        alert('Please generate a QR code first');
+        return;
+    }
+    
+    const qrImageUrl = URL.createObjectURL(window.currentQRBlob);
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Table ${tableNumber} QR Code - Resto 2.0</title>
+            <style>
+                body { 
+                    font-family: Arial, sans-serif; 
+                    text-align: center; 
+                    margin: 50px;
+                    background: white;
+                }
+                h1 { color: #4A3A2A; margin-bottom: 10px; }
+                h2 { color: #8B6940; margin-bottom: 20px; }
+                .qr-container { 
+                    border: 3px solid #4A3A2A;
+                    padding: 20px;
+                    display: inline-block;
+                    border-radius: 10px;
+                    margin: 20px 0;
+                }
+                .instructions {
+                    margin-top: 20px;
+                    color: #666;
+                }
+                @media print {
+                    body { margin: 0; }
+                }
+            </style>
+        </head>
+        <body>
+            <h1>🍽️ Resto 2.0</h1>
+            <h2>Table ${tableNumber}</h2>
+            <div class="qr-container">
+                <img src="${qrImageUrl}" style="width: 200px; height: 200px;">
+            </div>
+            <div class="instructions">
+                <p><strong>Scan this QR code to view our menu</strong></p>
+                <p>Point your phone camera at this code or use a QR code scanner app</p>
+            </div>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+// Add Enter key support
+document.getElementById('tableNumber').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        generateQR();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders - Resto 2.0{% endblock %}
+
+{% block extra_css %}
+<style>
+.my-orders-container {
+    padding: 20px 0;
+}
+
+.order-lookup-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    margin-bottom: 30px;
+}
+
+.order-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+}
+
+.order-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+}
+
+.order-header {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 20px;
+    border-radius: 15px 15px 0 0;
+}
+
+.order-status {
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-received { background: #ffc107; color: #000; }
+.status-cooking { background: #fd7e14; color: white; }
+.status-ready { background: #28a745; color: white; }
+.status-served { background: #6c757d; color: white; }
+.status-delivered { background: #6c757d; color: white; }
+
+.order-items {
+    padding: 20px;
+}
+
+.order-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.order-item:last-child {
+    border-bottom: none;
+}
+
+.item-name {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.item-quantity {
+    background: var(--secondary-color);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.track-order-btn {
+    background: linear-gradient(135deg, #17a2b8, #20c997);
+    border: none;
+    border-radius: 10px;
+    padding: 8px 20px;
+    color: white;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.track-order-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(23, 162, 184, 0.3);
+}
+
+.lookup-input {
+    border: 2px solid var(--secondary-color);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+    transition: all 0.3s ease;
+}
+
+.lookup-input:focus {
+    border-color: #ffc107;
+    box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25);
+    outline: none;
+}
+
+.lookup-btn {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.lookup-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.no-orders {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6c757d;
+}
+
+.order-progress {
+    margin: 15px 0;
+}
+
+.progress-step {
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    line-height: 30px;
+    text-align: center;
+    margin: 0 5px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.progress-step.completed {
+    background: #28a745;
+    color: white;
+}
+
+.progress-step.current {
+    background: #ffc107;
+    color: #000;
+}
+
+.progress-step.pending {
+    background: #e9ecef;
+    color: #6c757d;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+
+.order-live {
+    animation: pulse 2s infinite;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-orders-container">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="text-center mb-4">
+                <i class="fas fa-receipt text-warning me-2"></i>
+                My Orders
+            </h2>
+        </div>
+    </div>
+
+    <!-- Order Lookup Section -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-8">
+            <div class="card order-lookup-card">
+                <div class="card-header text-center bg-transparent border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-search text-info me-2"></i>
+                        Find Your Order
+                    </h5>
+                    <p class="text-muted mt-2">Enter your email or phone number to view your orders</p>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <input type="text" class="form-control lookup-input" id="customerLookup" 
+                                   placeholder="Enter email or phone number">
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn lookup-btn w-100" onclick="lookupOrders()">
+                                <i class="fas fa-search me-2"></i>Find Orders
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Enter the email or phone number you used when placing your order
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Display Section -->
+    <div class="row" id="ordersContainer">
+        <div class="col-12">
+            <div class="no-orders">
+                <i class="fas fa-shopping-bag fa-3x mb-3"></i>
+                <h5>No Orders Found</h5>
+                <p>Enter your email or phone number above to view your order history</p>
+                <a href="{{ url_for('menu') }}" class="btn btn-primary mt-3">
+                    <i class="fas fa-utensils me-2"></i>Browse Menu
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal fade" id="orderDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Order Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="orderDetailContent">
+                <!-- Order details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="trackOrderBtn" onclick="trackOrder()">
+                    <i class="fas fa-map-marker-alt me-2"></i>Track Order
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let customerOrders = [];
+let selectedOrderId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-fill if customer info is in localStorage
+    const lastCustomerInfo = localStorage.getItem('lastCustomerInfo');
+    if (lastCustomerInfo) {
+        const info = JSON.parse(lastCustomerInfo);
+        document.getElementById('customerLookup').value = info.email || info.phone || '';
+    }
+    
+    // Check URL for order tracking
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderEmail = urlParams.get('email');
+    const orderPhone = urlParams.get('phone');
+    const trackOrderId = urlParams.get('track');
+    
+    if (orderEmail || orderPhone) {
+        document.getElementById('customerLookup').value = orderEmail || orderPhone;
+        lookupOrders().then(() => {
+            if (trackOrderId) {
+                showOrderDetail(parseInt(trackOrderId));
+            }
+        });
+    }
+    
+    // Auto-refresh orders every 30 seconds if orders are displayed
+    setInterval(() => {
+        if (customerOrders.length > 0) {
+            const currentLookup = document.getElementById('customerLookup').value;
+            if (currentLookup) {
+                lookupOrders(false); // Silent refresh
+            }
+        }
+    }, 30000);
+});
+
+async function lookupOrders(showLoader = true) {
+    const customerInfo = document.getElementById('customerLookup').value.trim();
+    const container = document.getElementById('ordersContainer');
+    
+    if (!customerInfo) {
+        alert('Please enter your email or phone number');
+        return;
+    }
+    
+    if (showLoader) {
+        container.innerHTML = `
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-spinner fa-spin fa-2x text-warning mb-3"></i>
+                <h5>Searching for your orders...</h5>
+            </div>
+        `;
+    }
+    
+    try {
+        const response = await fetch('/api/customer_orders', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                customer_info: customerInfo
+            })
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            if (data.success) {
+                customerOrders = data.orders;
+                displayOrders();
+                
+                // Save customer info for next time
+                localStorage.setItem('lastCustomerInfo', JSON.stringify({
+                    email: customerInfo.includes('@') ? customerInfo : '',
+                    phone: !customerInfo.includes('@') ? customerInfo : ''
+                }));
+            } else {
+                showNoOrdersFound(data.message);
+            }
+        } else {
+            showNoOrdersFound('Error searching for orders. Please try again.');
+        }
+    } catch (error) {
+        console.error('Error looking up orders:', error);
+        showNoOrdersFound('Error searching for orders. Please try again.');
+    }
+}
+
+function displayOrders() {
+    const container = document.getElementById('ordersContainer');
+    
+    if (customerOrders.length === 0) {
+        showNoOrdersFound('No orders found for this email/phone number.');
+        return;
+    }
+    
+    const ordersHtml = customerOrders.map(order => createOrderCard(order)).join('');
+    container.innerHTML = ordersHtml;
+}
+
+function createOrderCard(order) {
+    const isLive = ['received', 'cooking', 'ready'].includes(order.order_status);
+    const orderDate = new Date(order.order_date).toLocaleDateString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+    
+    return `
+        <div class="col-md-6 col-lg-4">
+            <div class="order-card ${isLive ? 'order-live' : ''}" onclick="showOrderDetail(${order.id})">
+                <div class="order-header">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">Order #${order.id}</h6>
+                            <small>${orderDate}</small>
+                        </div>
+                        <span class="order-status status-${order.order_status}">${order.order_status}</span>
+                    </div>
+                    ${createOrderProgress(order.order_status, order.order_type)}
+                </div>
+                <div class="order-items">
+                    <div class="mb-3">
+                        <strong class="text-info">${order.order_type.toUpperCase()}</strong>
+                        ${order.table_number ? ` - Table ${order.table_number}` : ''}
+                    </div>
+                    <div class="mb-3">
+                        ${order.order_items.slice(0, 3).map(item => `
+                            <div class="order-item">
+                                <div class="item-name">${item.menu_item.name}</div>
+                                <div class="item-quantity">${item.quantity}</div>
+                            </div>
+                        `).join('')}
+                        ${order.order_items.length > 3 ? `
+                            <div class="text-muted small">
+                                +${order.order_items.length - 3} more items
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong class="text-success">₹${order.total_amount}</strong>
+                        <button class="btn track-order-btn btn-sm" onclick="event.stopPropagation(); showOrderDetail(${order.id})">
+                            ${isLive ? 'Track Order' : 'View Details'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function createOrderProgress(status, orderType) {
+    const steps = [
+        { key: 'received', label: '📋', title: 'Order Received' },
+        { key: 'cooking', label: '👨‍🍳', title: 'Cooking' },
+        { key: 'ready', label: '✅', title: 'Ready' },
+        { key: orderType === 'dine-in' ? 'served' : 'delivered', label: orderType === 'dine-in' ? '🍽️' : '🚚', title: orderType === 'dine-in' ? 'Served' : 'Delivered' }
+    ];
+    
+    const currentIndex = steps.findIndex(step => step.key === status);
+    
+    return `
+        <div class="order-progress mt-2">
+            ${steps.map((step, index) => {
+                let className = 'progress-step ';
+                if (index < currentIndex) className += 'completed';
+                else if (index === currentIndex) className += 'current';
+                else className += 'pending';
+                
+                return `<span class="${className}" title="${step.title}">${step.label}</span>`;
+            }).join('')}
+        </div>
+    `;
+}
+
+function showNoOrdersFound(message) {
+    const container = document.getElementById('ordersContainer');
+    container.innerHTML = `
+        <div class="col-12">
+            <div class="no-orders">
+                <i class="fas fa-search fa-3x mb-3 text-muted"></i>
+                <h5>No Orders Found</h5>
+                <p>${message}</p>
+                <a href="${window.location.origin}/menu" class="btn btn-primary mt-3">
+                    <i class="fas fa-utensils me-2"></i>Browse Menu
+                </a>
+            </div>
+        </div>
+    `;
+}
+
+function showOrderDetail(orderId) {
+    const order = customerOrders.find(o => o.id === orderId);
+    if (!order) return;
+    
+    selectedOrderId = orderId;
+    
+    const orderDetails = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Order Information</h6>
+                <p><strong>Order ID:</strong> #${order.id}</p>
+                <p><strong>Order Date:</strong> ${new Date(order.order_date).toLocaleString()}</p>
+                <p><strong>Order Type:</strong> ${order.order_type.toUpperCase()}</p>
+                ${order.table_number ? `<p><strong>Table Number:</strong> ${order.table_number}</p>` : ''}
+                ${order.delivery_address ? `<p><strong>Delivery Address:</strong> ${order.delivery_address}</p>` : ''}
+                <p><strong>Status:</strong> <span class="order-status status-${order.order_status}">${order.order_status}</span></p>
+            </div>
+            <div class="col-md-6">
+                <h6>Order Progress</h6>
+                ${createOrderProgress(order.order_status, order.order_type)}
+                <div class="mt-3">
+                    <p><strong>Total Amount:</strong> <span class="text-success fs-5">₹${order.total_amount}</span></p>
+                    ${order.payment ? `
+                        <p><strong>Payment:</strong> ${order.payment.payment_method.toUpperCase()} - ${order.payment.payment_status}</p>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+        <hr>
+        <h6>Order Items</h6>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${order.order_items.map(item => `
+                        <tr>
+                            <td>
+                                <strong>${item.menu_item.name}</strong><br>
+                                <small class="text-muted">${item.menu_item.description}</small>
+                            </td>
+                            <td>${item.quantity}</td>
+                            <td>₹${item.price}</td>
+                            <td>₹${item.price * item.quantity}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    document.getElementById('orderDetailContent').innerHTML = orderDetails;
+    
+    // Show/hide track button based on order status
+    const trackBtn = document.getElementById('trackOrderBtn');
+    const isLive = ['received', 'cooking', 'ready'].includes(order.order_status);
+    trackBtn.style.display = isLive ? 'inline-block' : 'none';
+    
+    // Show modal
+    new bootstrap.Modal(document.getElementById('orderDetailModal')).show();
+}
+
+function trackOrder() {
+    if (selectedOrderId) {
+        window.open(`/order-status/${selectedOrderId}`, '_blank');
+    }
+}
+
+// Auto-refresh current order details if modal is open
+setInterval(() => {
+    const modal = document.getElementById('orderDetailModal');
+    if (modal.classList.contains('show') && selectedOrderId) {
+        // Silently refresh the order data
+        const customerInfo = document.getElementById('customerLookup').value.trim();
+        if (customerInfo) {
+            lookupOrders(false).then(() => {
+                // Update modal content if order is still selected
+                const updatedOrder = customerOrders.find(o => o.id === selectedOrderId);
+                if (updatedOrder) {
+                    showOrderDetail(selectedOrderId);
+                }
+            });
+        }
+    }
+}, 15000); // Refresh every 15 seconds for active orders
+</script>
+{% endblock %}

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitchen Dashboard - Resto 2.0</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .kitchen-navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: #667eea !important;
+        }
+        
+        .main-content {
+            padding: 2rem 0;
+        }
+        
+        .order-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .order-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+        }
+        
+        .order-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px 15px 0 0;
+            padding: 1rem 1.5rem;
+        }
+        
+        .order-status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-cooking {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .status-ready {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .order-items {
+            padding: 1.5rem;
+        }
+        
+        .order-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-left: 4px solid #667eea;
+        }
+        
+        .action-buttons {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .btn-action {
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            margin-right: 0.5rem;
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-start {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-ready {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-complete {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .section-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .user-info {
+            color: white;
+            font-weight: 500;
+        }
+        
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg kitchen-navbar">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-utensils me-2"></i>Kitchen Dashboard
+            </a>
+            <div class="navbar-nav ms-auto d-flex flex-row align-items-center">
+                <span class="user-info me-3">
+                    <i class="fas fa-chef-hat me-2"></i>{{ kitchen_user_name }} ({{ kitchen_user_role }})
+                </span>
+                <a href="{{ url_for('kitchen_logout') }}" class="btn logout-btn">
+                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="section-header">
+                        <h4 class="mb-0">
+                            <i class="fas fa-clock text-warning me-2"></i>
+                            Pending Orders ({{ pending_orders|length }})
+                        </h4>
+                    </div>
+                    
+                    {% if pending_orders %}
+                        {% for order in pending_orders %}
+                        <div class="order-card">
+                            <div class="order-header">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Order #{{ order.id }}</h5>
+                                    <span class="order-status status-pending">Pending</span>
+                                </div>
+                                <small>{{ order.customer_name }} - Table {{ order.table_number }}</small>
+                            </div>
+                            <div class="order-items">
+                                {% for item in order.order_items %}
+                                <div class="order-item">
+                                    <strong>{{ item.quantity }}x {{ item.menu_item.name }}</strong>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="action-buttons">
+                                <button class="btn btn-action btn-start" onclick="updateOrderStatus({{ order.id }}, 'cooking')">
+                                    <i class="fas fa-play me-2"></i>Start Cooking
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="order-card">
+                            <div class="order-items text-center">
+                                <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                                <h5>No pending orders</h5>
+                                <p class="text-muted">All caught up! New orders will appear here.</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <div class="section-header">
+                        <h4 class="mb-0">
+                            <i class="fas fa-fire text-danger me-2"></i>
+                            In Progress ({{ in_progress_orders|length }})
+                        </h4>
+                    </div>
+                    
+                    {% if in_progress_orders %}
+                        {% for order in in_progress_orders %}
+                        <div class="order-card">
+                            <div class="order-header">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Order #{{ order.id }}</h5>
+                                    <span class="order-status status-cooking">Cooking</span>
+                                </div>
+                                <small>{{ order.customer_name }} - Table {{ order.table_number }}</small>
+                            </div>
+                            <div class="order-items">
+                                {% for item in order.order_items %}
+                                <div class="order-item">
+                                    <strong>{{ item.quantity }}x {{ item.menu_item.name }}</strong>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="action-buttons">
+                                <button class="btn btn-action btn-ready" onclick="updateOrderStatus({{ order.id }}, 'ready')">
+                                    <i class="fas fa-check me-2"></i>Mark Ready
+                                </button>
+                                <button class="btn btn-action btn-complete" onclick="updateOrderStatus({{ order.id }}, 'served')">
+                                    <i class="fas fa-utensils me-2"></i>Served
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="order-card">
+                            <div class="order-items text-center">
+                                <i class="fas fa-utensils text-info fa-3x mb-3"></i>
+                                <h5>No orders cooking</h5>
+                                <p class="text-muted">Start cooking from pending orders.</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateOrderStatus(orderId, status) {
+            fetch(`/api/update_order_status/${orderId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `status=${status}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Failed to update order status');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error updating order status');
+            });
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>

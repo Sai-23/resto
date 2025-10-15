@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Menu Item - Resto 2.0{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Edit Menu Item</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ menu_item.name }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" required>{{ menu_item.description }}</textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="price" class="form-label">Price (₹)</label>
+                                    <input type="number" class="form-control" id="price" name="price" step="0.01" value="{{ menu_item.price }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="category" class="form-label">Category</label>
+                                    <select class="form-select" id="category" name="category" required>
+                                        <option value="">Select category</option>
+                                        <option value="starter" {{ 'selected' if menu_item.category == 'starter' else '' }}>Starter</option>
+                                        <option value="main" {{ 'selected' if menu_item.category == 'main' else '' }}>Main Course</option>
+                                        <option value="dessert" {{ 'selected' if menu_item.category == 'dessert' else '' }}>Dessert</option>
+                                        <option value="drink" {{ 'selected' if menu_item.category == 'drink' else '' }}>Drink</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="image_url" class="form-label">Image URL</label>
+                            <input type="url" class="form-control" id="image_url" name="image_url" value="{{ menu_item.image_url or '' }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Dietary Information</label>
+                            {% set dietary_list = menu_item.dietary_info.split(',') if menu_item.dietary_info else [] %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="vegetarian" id="veg" name="dietary_info" {{ 'checked' if 'vegetarian' in dietary_list else '' }}>
+                                <label class="form-check-label" for="veg">Vegetarian</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="vegan" id="vegan" name="dietary_info" {{ 'checked' if 'vegan' in dietary_list else '' }}>
+                                <label class="form-check-label" for="vegan">Vegan</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="gluten-free" id="gf" name="dietary_info" {{ 'checked' if 'gluten-free' in dietary_list else '' }}>
+                                <label class="form-check-label" for="gf">Gluten Free</label>
+                            </div>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="available" name="available" {{ 'checked' if menu_item.available else '' }}>
+                            <label class="form-check-label" for="available">Available</label>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('admin_menu') }}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Update Item</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

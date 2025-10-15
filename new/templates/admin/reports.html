@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Resto 2.0{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4">Reports</h1>
+    
+    <div class="card">
+        <div class="card-header">
+            <h5>Sales Report</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label for="start_date" class="form-label">Start Date</label>
+                    <input type="date" class="form-control" id="start_date">
+                </div>
+                <div class="col-md-3">
+                    <label for="end_date" class="form-label">End Date</label>
+                    <input type="date" class="form-control" id="end_date">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-primary" onclick="loadSalesReport()">Generate Report</button>
+                </div>
+            </div>
+            
+            <div id="report-content">
+                <p class="text-muted">Select date range and click "Generate Report" to view sales data.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function loadSalesReport() {
+    const startDate = document.getElementById('start_date').value;
+    const endDate = document.getElementById('end_date').value;
+    
+    let url = '/api/reports/sales';
+    const params = new URLSearchParams();
+    
+    if (startDate) params.append('start_date', startDate);
+    if (endDate) params.append('end_date', endDate);
+    
+    if (params.toString()) {
+        url += '?' + params.toString();
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displaySalesReport(data);
+            } else {
+                document.getElementById('report-content').innerHTML = 
+                    '<div class="alert alert-danger">Error loading report</div>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('report-content').innerHTML = 
+                '<div class="alert alert-danger">Error loading report</div>';
+        });
+}
+
+function displaySalesReport(data) {
+    const content = document.getElementById('report-content');
+    
+    let html = `
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h5>Total Sales</h5>
+                        <h2>₹${data.total_sales.toFixed(2)}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h5>Total Orders</h5>
+                        <h2>${data.order_count}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Sales by Category</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Sales</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+    `;
+    
+    for (const [category, sales] of Object.entries(data.sales_by_category)) {
+        html += `
+            <tr>
+                <td>${category.charAt(0).toUpperCase() + category.slice(1)}</td>
+                <td>₹${sales.toFixed(2)}</td>
+            </tr>
+        `;
+    }
+    
+    html += `
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h5>Daily Sales</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Sales</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+    `;
+    
+    for (const [date, sales] of Object.entries(data.sales_by_date)) {
+        html += `
+            <tr>
+                <td>${date}</td>
+                <td>₹${sales.toFixed(2)}</td>
+            </tr>
+        `;
+    }
+    
+    html += `
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    content.innerHTML = html;
+}
+
+// Set default dates (last 30 days)
+document.addEventListener('DOMContentLoaded', function() {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+    
+    document.getElementById('end_date').value = endDate.toISOString().split('T')[0];
+    document.getElementById('start_date').value = startDate.toISOString().split('T')[0];
+});
+</script>
+{% endblock %}

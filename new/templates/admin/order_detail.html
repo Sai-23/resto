@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Order #{{ order.id }} - Resto 2.0{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Order #{{ order.id }}</h1>
+        <a href="{{ url_for('admin_orders') }}" class="btn btn-secondary">Back to Orders</a>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Order Items</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Price</th>
+                                    <th>Quantity</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.order_items %}
+                                <tr>
+                                    <td>{{ item.menu_item.name }}</td>
+                                    <td>₹{{ item.price }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>₹{{ item.price * item.quantity }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-dark">
+                                    <th colspan="3">Total Amount</th>
+                                    <th>₹{{ order.total_amount }}</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Customer Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Name:</strong> {{ order.customer_name }}</p>
+                    <p><strong>Email:</strong> {{ order.customer_email or 'N/A' }}</p>
+                    <p><strong>Phone:</strong> {{ order.customer_phone or 'N/A' }}</p>
+                    <p><strong>Order Type:</strong> {{ order.order_type.title() }}</p>
+                    {% if order.table_number %}
+                    <p><strong>Table Number:</strong> {{ order.table_number }}</p>
+                    {% endif %}
+                    {% if order.delivery_address %}
+                    <p><strong>Delivery Address:</strong> {{ order.delivery_address }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5>Order Status</h5>
+                </div>
+                <div class="card-body">
+                    <form onsubmit="updateOrderStatus(event)">
+                        <div class="mb-3">
+                            <select class="form-select" id="order-status" name="status">
+                                <option value="received" {{ 'selected' if order.order_status == 'received' else '' }}>Received</option>
+                                <option value="cooking" {{ 'selected' if order.order_status == 'cooking' else '' }}>Cooking</option>
+                                <option value="ready" {{ 'selected' if order.order_status == 'ready' else '' }}>Ready</option>
+                                <option value="served" {{ 'selected' if order.order_status == 'served' else '' }}>Served</option>
+                                <option value="delivered" {{ 'selected' if order.order_status == 'delivered' else '' }}>Delivered</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Update Status</button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5>Order Details</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Order Date:</strong> {{ order.order_date.strftime('%d/%m/%Y %H:%M') }}</p>
+                    <p><strong>Total Amount:</strong> ₹{{ order.total_amount }}</p>
+                    {% if order.payment %}
+                    <p><strong>Payment Method:</strong> {{ order.payment.payment_method.title() }}</p>
+                    <p><strong>Payment Status:</strong> 
+                        <span class="badge bg-{{ 'success' if order.payment.payment_status == 'completed' else 'warning' }}">
+                            {{ order.payment.payment_status.title() }}
+                        </span>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateOrderStatus(event) {
+    event.preventDefault();
+    
+    const status = document.getElementById('order-status').value;
+    const orderId = '{{ order.id }}';
+    
+    const formData = new FormData();
+    formData.append('status', status);
+    
+    fetch('/admin/update_order_status/' + orderId, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Order status updated successfully!');
+            location.reload();
+        } else {
+            alert('Error updating order status: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating order status');
+    });
+}
+</script>
+{% endblock %}

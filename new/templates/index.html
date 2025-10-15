@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+
+{% block title %}Resto 2.0 - Fine Dining Experience{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    height: 100vh;
+    background: linear-gradient(135deg, rgba(74, 58, 42, 0.9), rgba(139, 105, 64, 0.8)), 
+                url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><path d="M0,400 C300,300 600,500 900,400 C1050,350 1150,400 1200,380 L1200,800 L0,800 Z" fill="%23f8f9fa" opacity="0.1"/></svg>');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-content {
+    max-width: 800px;
+    z-index: 2;
+    animation: fadeInUp 1s ease-out;
+}
+
+.hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 4rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.hero-subtitle {
+    font-size: 1.4rem;
+    margin-bottom: 2rem;
+    opacity: 0.9;
+    font-weight: 300;
+}
+
+.feature-card {
+    transition: all 0.3s ease;
+    border: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.95);
+}
+
+.feature-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+
+.stats-section {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 80px 0;
+}
+
+.stat-item {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.stat-number {
+    font-size: 3rem;
+    font-weight: 700;
+    font-family: 'Playfair Display', serif;
+    margin-bottom: 0.5rem;
+}
+
+.floating-elements {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.floating-element {
+    position: absolute;
+    font-size: 2rem;
+    opacity: 0.1;
+    animation: float 6s ease-in-out infinite;
+}
+
+.menu-preview-card {
+    transition: all 0.3s ease;
+    border: none;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+
+.menu-preview-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+}
+
+.price {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(10deg); }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.5rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+}
+
+.section-subtitle {
+    color: #666;
+    font-size: 1.1rem;
+    margin-bottom: 3rem;
+}
+
+.cta-section {
+    padding: 60px 40px;
+    background: linear-gradient(135deg, rgba(255,193,7,0.1), rgba(139,105,64,0.1));
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="floating-elements">
+        <div class="floating-element" style="top: 10%; left: 10%; animation-delay: 0s;">🍽️</div>
+        <div class="floating-element" style="top: 20%; right: 15%; animation-delay: 1s;">🥂</div>
+        <div class="floating-element" style="bottom: 30%; left: 20%; animation-delay: 2s;">🍕</div>
+        <div class="floating-element" style="bottom: 20%; right: 25%; animation-delay: 3s;">🍰</div>
+        <div class="floating-element" style="top: 40%; left: 60%; animation-delay: 4s;">☕</div>
+    </div>
+    
+    <div class="hero-content">
+        <h1 class="hero-title">Welcome to Resto 2.0</h1>
+        <p class="hero-subtitle">Experience fine dining reimagined with modern technology</p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('menu') }}" class="btn btn-warning btn-lg me-3 animate-on-scroll">
+                <i class="fas fa-book-open me-2"></i>Explore Menu
+            </a>
+            <a href="{{ url_for('order') }}" class="btn btn-outline-light btn-lg animate-on-scroll">
+                <i class="fas fa-shopping-bag me-2"></i>Order Now
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h2 class="section-title">Why Choose Resto 2.0?</h2>
+                <p class="section-subtitle">Modern dining experience with cutting-edge technology</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card feature-card h-100 animate-on-scroll">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-qrcode fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">QR Code Ordering</h5>
+                        <p class="card-text">Scan and order directly from your table. No waiting, no hassle.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card feature-card h-100 animate-on-scroll">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-search fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">Smart Menu Search</h5>
+                        <p class="card-text">Find your favorite dishes instantly with our intelligent search system.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card feature-card h-100 animate-on-scroll">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-truck fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">Real-time Tracking</h5>
+                        <p class="card-text">Track your order status in real-time from kitchen to your table.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card feature-card h-100 animate-on-scroll">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-palette fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">Custom Orders</h5>
+                        <p class="card-text">Personalize your dishes with our extensive customization options.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card feature-card h-100 animate-on-scroll">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-star fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">Customer Reviews</h5>
+                        <p class="card-text">Share your experience and read authentic reviews from other diners.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card feature-card h-100 animate-on-scroll">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-map-marker-alt fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">Location Based</h5>
+                        <p class="card-text">Smart delivery radius validation for the best service quality.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="stats-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-3 col-6">
+                <div class="stat-item animate-on-scroll">
+                    <div class="stat-number" data-count="1000">0</div>
+                    <div class="stat-label">Happy Customers</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-item animate-on-scroll">
+                    <div class="stat-number" data-count="150">0</div>
+                    <div class="stat-label">Delicious Dishes</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-item animate-on-scroll">
+                    <div class="stat-number" data-count="24">0</div>
+                    <div class="stat-label">Hours Service</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-item animate-on-scroll">
+                    <div class="stat-number" data-count="5">0</div>
+                    <div class="stat-label">Star Rating</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-12 text-center">
+                <div class="cta-section animate-on-scroll">
+                    <h2 class="mb-4">Ready to Experience Fine Dining?</h2>
+                    <p class="lead mb-4">Join thousands of satisfied customers who have made Resto 2.0 their preferred dining destination.</p>
+                    <div class="cta-buttons">
+                        <a href="{{ url_for('menu') }}" class="btn btn-warning btn-lg me-3">
+                            <i class="fas fa-utensils me-2"></i>View Menu
+                        </a>
+                        <a href="{{ url_for('qr_generator') }}" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-qrcode me-2"></i>Generate QR Code
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Menu Preview -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h2 class="section-title">Featured Dishes</h2>
+                <p class="section-subtitle">Taste our chef's special recommendations</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card menu-preview-card animate-on-scroll">
+                    <div class="card-img-wrapper">
+                        <div class="placeholder-img bg-warning d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-pizza-slice fa-3x text-white"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">Margherita Pizza</h5>
+                        <p class="card-text">Fresh tomatoes, mozzarella, and basil on our signature crust.</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="price text-warning fw-bold">₹299</span>
+                            <a href="{{ url_for('menu') }}" class="btn btn-outline-warning btn-sm">Order Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card menu-preview-card animate-on-scroll">
+                    <div class="card-img-wrapper">
+                        <div class="placeholder-img bg-primary d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-hamburger fa-3x text-white"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">Gourmet Burger</h5>
+                        <p class="card-text">Juicy beef patty with premium toppings and artisan bun.</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="price text-warning fw-bold">₹399</span>
+                            <a href="{{ url_for('menu') }}" class="btn btn-outline-warning btn-sm">Order Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card menu-preview-card animate-on-scroll">
+                    <div class="card-img-wrapper">
+                        <div class="placeholder-img bg-success d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-leaf fa-3x text-white"></i>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">Caesar Salad</h5>
+                        <p class="card-text">Fresh romaine lettuce with our signature Caesar dressing.</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="price text-warning fw-bold">₹199</span>
+                            <a href="{{ url_for('menu') }}" class="btn btn-outline-warning btn-sm">Order Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Counter animation for stats
+function animateCounters() {
+    const counters = document.querySelectorAll('.stat-number[data-count]');
+    
+    counters.forEach(counter => {
+        const target = parseInt(counter.getAttribute('data-count'));
+        const increment = target / 100;
+        let current = 0;
+        
+        const timer = setInterval(() => {
+            current += increment;
+            counter.textContent = Math.floor(current);
+            
+            if (current >= target) {
+                counter.textContent = target;
+                clearInterval(timer);
+            }
+        }, 20);
+    });
+}
+
+// Trigger counter animation when stats section is visible
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            animateCounters();
+            observer.unobserve(entry.target);
+        }
+    });
+});
+
+const statsSection = document.querySelector('.stats-section');
+if (statsSection) {
+    observer.observe(statsSection);
+}
+
+// Add smooth parallax effect to hero section
+window.addEventListener('scroll', () => {
+    const scrolled = window.pageYOffset;
+    const heroSection = document.querySelector('.hero-section');
+    
+    if (heroSection) {
+        heroSection.style.transform = `translateY(${scrolled * 0.5}px)`;
+    }
+});
+
+// Enhanced card hover effects
+document.querySelectorAll('.feature-card, .menu-preview-card').forEach(card => {
+    card.addEventListener('mouseenter', function() {
+        this.style.transform = 'translateY(-10px) scale(1.02)';
+    });
+    
+    card.addEventListener('mouseleave', function() {
+        this.style.transform = 'translateY(0) scale(1)';
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Resto 2.0{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="text-center">Staff Login</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Role Selection Tabs -->
+                    <ul class="nav nav-pills nav-justified mb-4" id="loginTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="admin-tab" data-bs-toggle="pill" data-bs-target="#admin-login" type="button" role="tab" aria-controls="admin-login" aria-selected="true">
+                                <i class="fas fa-user-shield me-2"></i>Admin
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="kitchen-tab" data-bs-toggle="pill" data-bs-target="#kitchen-login" type="button" role="tab" aria-controls="kitchen-login" aria-selected="false">
+                                <i class="fas fa-utensils me-2"></i>Kitchen
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="loginTabsContent">
+                        <!-- Admin Login Tab -->
+                        <div class="tab-pane fade show active" id="admin-login" role="tabpanel" aria-labelledby="admin-tab">
+                            <form method="POST" action="{{ url_for('login') }}">
+                                <div class="mb-3">
+                                    <label for="admin_username" class="form-label">Username</label>
+                                    <input type="text" class="form-control" id="admin_username" name="username" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="admin_password" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="admin_password" name="password" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Login as Admin
+                                </button>
+                            </form>
+                            <div class="mt-3 text-center">
+                                <small class="text-muted">Default: admin / admin123</small>
+                            </div>
+                        </div>
+
+                        <!-- Kitchen Login Tab -->
+                        <div class="tab-pane fade" id="kitchen-login" role="tabpanel" aria-labelledby="kitchen-tab">
+                            <form method="POST" action="{{ url_for('kitchen_login') }}">
+                                <div class="mb-3">
+                                    <label for="kitchen_username" class="form-label">Username</label>
+                                    <input type="text" class="form-control" id="kitchen_username" name="username" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="kitchen_password" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="kitchen_password" name="password" required>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-utensils me-2"></i>Login to Kitchen
+                                </button>
+                            </form>
+                            <div class="mt-3 text-center">
+                                <small class="text-muted">Default: kitchen / kitchen123</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.nav-pills .nav-link {
+    color: #6c757d;
+    background: none;
+    border: 2px solid #e9ecef;
+    border-radius: 10px;
+    margin: 0 5px;
+    transition: all 0.3s ease;
+}
+
+.nav-pills .nav-link:hover {
+    background: #f8f9fa;
+    border-color: #dee2e6;
+}
+
+.nav-pills .nav-link.active {
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border-color: #667eea;
+    color: white;
+}
+
+.card {
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    border: none;
+}
+
+.card-header {
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    color: white;
+    border-radius: 15px 15px 0 0;
+}
+
+.btn-primary {
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-weight: 500;
+}
+
+.btn-success {
+    background: linear-gradient(45deg, #28a745, #20c997);
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-weight: 500;
+}
+
+.form-control {
+    border-radius: 8px;
+    border: 2px solid #e9ecef;
+    padding: 12px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+</style>
+
+<script>
+// Handle tab switching from URL hash
+document.addEventListener('DOMContentLoaded', function() {
+    const hash = window.location.hash;
+    if (hash === '#kitchen-login') {
+        const kitchenTab = new bootstrap.Tab(document.getElementById('kitchen-tab'));
+        kitchenTab.show();
+        // Focus on kitchen username field
+        setTimeout(() => document.getElementById('kitchen_username').focus(), 100);
+    } else {
+        // Focus on admin username field
+        setTimeout(() => document.getElementById('admin_username').focus(), 100);
+    }
+    
+    // Update URL hash when tabs are switched
+    document.querySelectorAll('#loginTabs button').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            const target = e.target.getAttribute('data-bs-target');
+            if (target === '#kitchen-login') {
+                window.location.hash = '#kitchen-login';
+                setTimeout(() => document.getElementById('kitchen_username').focus(), 100);
+            } else {
+                window.location.hash = '#admin-login';
+                setTimeout(() => document.getElementById('admin_username').focus(), 100);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
